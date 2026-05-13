@@ -1,0 +1,19 @@
+# Virtual environment
+.venv/
+
+# Build artefacts
+*.egg-info/
+dist/
+build/
+__pycache__/
+*.pyc
+*.pyo
+
+# Runtime state
+data/
+
+# Secrets
+.env
+
+# IDE
+.DS_Store

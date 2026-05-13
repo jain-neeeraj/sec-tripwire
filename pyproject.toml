@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sec-tripwire"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.40.0",
+    "feedparser>=6.0.10",
+    "requests>=2.31.0",
+    "pyyaml>=6.0",
+    "python-dateutil>=2.8.2",
+]
+
+[project.scripts]
+sec-tripwire = "sec_tripwire.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sec_tripwire*"]

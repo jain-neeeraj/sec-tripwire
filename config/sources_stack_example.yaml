@@ -1,0 +1,33 @@
+# Minimal stack-based config — no sources list needed.
+#
+# Supported stacks: nodejs, python, java, ruby, go, rust, php, dotnet
+# Aliases also accepted: npm, pip, maven, jvm, gems, rails, golang,
+#                        cargo, composer, nuget, csharp
+#
+# What gets auto-configured per stack:
+#   - GitHub Security Advisories for the ecosystem (Tier A)
+#   - Targeted DDGS search queries (Tier B)
+#   - Pre-filter keywords tuned to the stack
+#
+# Always included regardless of stack:
+#   - CISA KEV (Tier A)
+#   - CISA alerts (Tier A)
+#   - OSSF malicious packages (Tier A)
+#   - Bleeping Computer (Tier B)
+#   - The Hacker News (Tier B)
+
+tech_stack:
+  - nodejs
+  - python
+
+triager:
+  provider: ollama
+  model: gpt-oss:120b-cloud
+  base_url: http://localhost:11434
+  max_tokens: 8192
+  batch_size: 10
+
+settings:
+  corroboration_window_hours: 6
+  max_item_age_hours: 24
+  realert_cooldown_hours: 12

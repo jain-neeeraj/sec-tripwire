@@ -1,0 +1,53 @@
+{
+  "_comment": "Sample inventory. Replace this with output from your real SBOM/service catalog. The structure here is what inventory.py expects.",
+
+  "packages": [
+    {
+      "ecosystem": "npm",
+      "name": "@tanstack/react-router",
+      "versions_in_use": ["1.45.0", "1.46.2"],
+      "repos": ["acme/frontend"],
+      "owner_team": "frontend"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "express",
+      "versions_in_use": ["4.18.2"],
+      "repos": ["acme/api"],
+      "owner_team": "backend"
+    },
+    {
+      "ecosystem": "pip",
+      "name": "litellm",
+      "versions_in_use": ["1.40.0"],
+      "repos": ["acme/ml-platform"],
+      "owner_team": "ml"
+    },
+    {
+      "ecosystem": "pip",
+      "name": "django",
+      "versions_in_use": ["4.2.10"],
+      "repos": ["acme/admin"],
+      "owner_team": "backend"
+    }
+  ],
+
+  "vendors": [
+    {"name": "Cloudflare", "owner_team": "platform"},
+    {"name": "Atlassian", "owner_team": "it"},
+    {"name": "GitHub", "owner_team": "platform"},
+    {"name": "Okta", "owner_team": "security"},
+    {"name": "Snyk", "owner_team": "security"}
+  ],
+
+  "infrastructure": [
+    {"name": "nginx", "version": "1.24.0", "owner_team": "platform"},
+    {"name": "kubernetes", "version": "1.28", "owner_team": "platform"},
+    {"name": "postgres", "version": "15", "owner_team": "platform"}
+  ],
+
+  "endpoints": [
+    {"name": "CrowdStrike Falcon", "owner_team": "security"},
+    {"name": "1Password", "owner_team": "security"}
+  ]
+}

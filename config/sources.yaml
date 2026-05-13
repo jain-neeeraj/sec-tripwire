@@ -1,0 +1,170 @@
+# Source list for sec-tripwire.
+#
+# Each source has:
+#   id:   internal identifier, must be unique
+#   tier: A | B | C  (see models.py for definitions)
+#   type: rss | github_advisories | json
+#   url:  feed URL
+#   ecosystem (optional): if this source only covers a specific ecosystem
+#
+# Tier A — alone can trigger any severity
+# Tier B — needs corroboration for P0
+# Tier C — supplementary, max P2 alone
+
+sources:
+  # ============================================================
+  # TIER A — official advisories, government, research teams
+  # ============================================================
+
+  - id: cisa_kev
+    tier: A
+    type: json
+    url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+    notes: "Known Exploited Vulnerabilities — if it's here, it's being exploited."
+
+  - id: cisa_alerts
+    tier: A
+    type: rss
+    url: https://www.cisa.gov/cybersecurity-advisories/all.xml
+
+  - id: github_advisories_npm
+    tier: A
+    type: github_advisories
+    url: https://api.github.com/advisories?ecosystem=npm&per_page=50
+    ecosystem: npm
+
+  - id: github_advisories_pip
+    tier: A
+    type: github_advisories
+    url: https://api.github.com/advisories?ecosystem=pip&per_page=50
+    ecosystem: pip
+
+  - id: github_advisories_maven
+    tier: A
+    type: github_advisories
+    url: https://api.github.com/advisories?ecosystem=maven&per_page=50
+    ecosystem: maven
+
+  - id: project_zero
+    tier: A
+    type: rss
+    url: https://googleprojectzero.blogspot.com/feeds/posts/default
+
+  # socket.dev RSS feed is dead (404). Replaced with targeted DDGS search.
+  - id: socket_search
+    tier: A
+    type: search_ddgs
+    url: "site:socket.dev malicious package supply chain"
+    notes: "Socket finds malicious npm/pypi packages — usually first reporters."
+
+  - id: stepsecurity_blog
+    tier: A
+    type: rss
+    url: https://www.stepsecurity.io/blog/rss.xml
+
+  - id: snyk_research
+    tier: A
+    type: rss
+    url: https://snyk.io/blog/feed/
+
+  # wiz.io RSS feed is dead (404). Replaced with targeted DDGS search.
+  - id: wiz_search
+    tier: A
+    type: search_ddgs
+    url: "site:wiz.io security vulnerability research advisory"
+
+  - id: ossf_malicious_packages
+    tier: A
+    type: rss
+    # OSSF publishes raw IOCs for malicious packages, often before scanners.
+    # Replace with the actual feed URL when wiring up.
+    url: https://github.com/ossf/malicious-packages/commits/main.atom
+
+  # ============================================================
+  # TIER B — mainstream security press
+  # ============================================================
+
+  - id: bleeping_computer
+    tier: B
+    type: rss
+    url: https://www.bleepingcomputer.com/feed/
+
+  - id: the_hacker_news
+    tier: B
+    type: rss
+    url: https://feeds.feedburner.com/TheHackersNews
+
+  - id: the_record
+    tier: B
+    type: rss
+    url: https://therecord.media/feed/
+
+  - id: krebs
+    tier: B  # arguably A for original reporting, B is conservative
+    type: rss
+    url: https://krebsonsecurity.com/feed/
+
+  # ============================================================
+  # TIER C — aggregators, social, supplementary only
+  # ============================================================
+
+  - id: hn_security
+    tier: C
+    type: rss
+    url: https://hnrss.org/newest?q=security+OR+CVE+OR+vulnerability
+
+  # ============================================================
+  # WEB SEARCH — catches breaking news before feeds update
+  # url field carries the search query, not a URL
+  # ============================================================
+
+  - id: tavily_cve_news
+    tier: B
+    type: search_tavily
+    url: "security vulnerability CVE exploit patch 2026"
+    notes: "Tavily web search — headlines from last 24h. Requires TAVILY_API_KEY."
+
+  - id: tavily_supply_chain
+    tier: B
+    type: search_tavily
+    url: "malicious npm package supply chain attack 2026"
+    notes: "Targets supply chain events which often break on blogs before advisories."
+
+  - id: ddgs_cve_breaking
+    tier: C
+    type: search_ddgs
+    url: "CVE critical vulnerability exploited in the wild"
+    notes: "DuckDuckGo fallback — no API key needed, max P2 alone per tier C rules."
+
+  - id: ddgs_zero_day
+    tier: C
+    type: search_ddgs
+    url: "zero day vulnerability security advisory 2026"
+
+# ============================================================
+# Triager settings
+# ============================================================
+
+triager:
+  provider: ollama
+  model: gpt-oss:120b-cloud
+  base_url: http://localhost:11434
+  max_tokens: 8192
+  batch_size: 10
+  # max_tokens must cover all items in a batch (~400 tokens/item × batch_size).
+
+# ============================================================
+# Behaviour settings
+# ============================================================
+
+settings:
+  # If a Tier B source claims a P0 trigger, downgrade to P1 unless we have
+  # corroboration from another source within this window.
+  corroboration_window_hours: 6
+
+  # Items older than this on first poll are ignored. Prevents alerting on
+  # historical content when first deployed.
+  max_item_age_hours: 24
+
+  # Don't re-alert on the same incident more than once in this window.
+  realert_cooldown_hours: 12
