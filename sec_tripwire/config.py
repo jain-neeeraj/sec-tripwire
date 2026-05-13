@@ -7,6 +7,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
+from dotenv import load_dotenv
+
+load_dotenv()  # loads .env from cwd (or any parent dir) into os.environ
 
 from sec_tripwire.models import SourceTier
 
@@ -35,6 +38,7 @@ class Settings:
     corroboration_window_hours: int = 6
     max_item_age_hours: int = 24
     realert_cooldown_hours: int = 12
+    alert_minimum_severity: str = "P1"  # P0 | P1 | P2 — alert on this level and above
 
 
 @dataclass
@@ -107,6 +111,7 @@ def load_config(
         ),
         max_item_age_hours=settings_raw.get("max_item_age_hours", 24),
         realert_cooldown_hours=settings_raw.get("realert_cooldown_hours", 12),
+        alert_minimum_severity=settings_raw.get("alert_minimum_severity", "P1"),
     )
 
     return Config(

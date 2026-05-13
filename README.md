@@ -1,6 +1,6 @@
 # sec-tripwire
 
-> Last updated: 2026-05-13
+> Last updated: 2026-05-13 — alerts verified working
 
 A fast-path security alerting agent. Polls credible vulnerability sources,
 pre-filters noise without AI, then batch-triages survivors with an LLM and
@@ -229,15 +229,40 @@ Requires `ANTHROPIC_API_KEY` in the environment.
 ## Run
 
 ```bash
+# Verify Slack/PagerDuty notifications are working (no real events needed)
+python -m sec_tripwire.main --test-alert -v
+
 # Dry run — fetches + deduplicates + pre-filters, but skips the LLM and alerting
 python -m sec_tripwire.main --dry-run -v
 
-# Full run
+# Full run (reads config/sources.yaml by default)
 python -m sec_tripwire.main
+
+# Full run with a different config
+python -m sec_tripwire.main --config config/sources_stack_example.yaml
+
+# Full run with stack override (ignores tech_stack in YAML)
+python -m sec_tripwire.main --stack nodejs python
 
 # Scheduled (cron example — every 10 minutes)
 */10 * * * * cd /path/to/sec-tripwire && .venv/bin/python -m sec_tripwire.main >> /var/log/sec-tripwire.log 2>&1
 ```
+
+### Alert threshold
+
+Control which severity levels trigger notifications via `alert_minimum_severity` in `config/sources.yaml`:
+
+```yaml
+settings:
+  alert_minimum_severity: P1   # P0 = critical only | P1 = critical+high (default) | P2 = everything
+```
+
+To test notifications without waiting for real events:
+```bash
+python -m sec_tripwire.main --test-alert
+```
+
+> **Note:** The pipeline only alerts on items seen for the first time in each run. Items already processed in a previous run are in `seen_items` and won't re-fire. To force a fresh run, delete `data/state.db`.
 
 ## Tests
 

@@ -22,7 +22,7 @@ from sec_tripwire.config import load_config
 from sec_tripwire.inventory import match as inventory_match
 from sec_tripwire.models import Severity
 from sec_tripwire.prefilter import should_triage
-from sec_tripwire.router import dispatch
+from sec_tripwire.router import dispatch, _SEVERITY_RANK, _post_slack
 from sec_tripwire.sources import fetch_all_sources
 from sec_tripwire.state import State
 from sec_tripwire.triager import triage_batch
@@ -88,6 +88,12 @@ def run_once(config_path: str, dry_run: bool, verbose: bool,
 
     # ── Phase 4: Inventory match + cluster + route ────────────────────────────
     p0_count = p1_count = p2_count = drop_count = 0
+    try:
+        min_sev = Severity(config.settings.alert_minimum_severity)
+    except ValueError:
+        log.warning("Invalid alert_minimum_severity '%s', defaulting to P1",
+                    config.settings.alert_minimum_severity)
+        min_sev = Severity.P1
 
     for item, decision in triaged_pairs:
         if decision.severity == Severity.DROP:
@@ -133,7 +139,7 @@ def run_once(config_path: str, dry_run: bool, verbose: bool,
             p2_count += 1
 
         dispatch(incident, config, was_created)
-        if incident.final_severity in (Severity.P0, Severity.P1):
+        if _SEVERITY_RANK[incident.final_severity] <= _SEVERITY_RANK[min_sev]:
             state.mark_alerted(incident.incident_id)
             incident.alerted = True
             state.save_incident(incident, cluster_key)
@@ -142,6 +148,39 @@ def run_once(config_path: str, dry_run: bool, verbose: bool,
         "Run complete. triaged=%d P0=%d P1=%d P2=%d drop=%d skipped_prefilter=%d",
         len(triaged_pairs), p0_count, p1_count, p2_count, drop_count, skipped,
     )
+    return 0
+
+
+def test_alert(config_path: str, verbose: bool) -> int:
+    """Send a synthetic test alert to verify Slack/PagerDuty config."""
+    setup_logging(verbose)
+    log = logging.getLogger("sec_tripwire")
+    config = load_config(sources_yaml_path=config_path)
+
+    from sec_tripwire.router import _post_slack
+    from sec_tripwire.models import Incident, TriageDecision, Evidence
+    now = datetime.now(timezone.utc)
+    dummy_decision = TriageDecision(
+        severity=Severity.P1,
+        triggers_matched=["HIGH_IMPACT_NO_EXPLOIT"],
+        evidence=[Evidence(
+            trigger="HIGH_IMPACT_NO_EXPLOIT",
+            source_quote="test alert — ignore this message",
+            source_id="test",
+        )],
+        affected_products=["sec-tripwire test"],
+        summary_for_human="This is a test alert from sec-tripwire to verify notifications are working.",
+        confidence="high",
+    )
+    dummy_incident = Incident(
+        incident_id="INC-TEST-000000",
+        first_seen=now,
+        last_updated=now,
+        final_severity=Severity.P1,
+        decisions=[dummy_decision],
+    )
+    _post_slack(dummy_incident, config, page=False)
+    log.info("Test alert sent — check your Slack channel.")
     return 0
 
 
@@ -155,6 +194,10 @@ def main() -> int:
         "--dry-run", action="store_true",
         help="Fetch and dedup but don't call the LLM or send alerts",
     )
+    parser.add_argument(
+        "--test-alert", action="store_true",
+        help="Send a synthetic test alert to verify Slack/PagerDuty config, then exit",
+    )
     parser.add_argument("-v", "--verbose", action="store_true")
     parser.add_argument(
         "--stack", nargs="+", metavar="STACK",
@@ -162,6 +205,9 @@ def main() -> int:
              "Overrides tech_stack in sources.yaml.",
     )
     args = parser.parse_args()
+
+    if args.test_alert:
+        return test_alert(args.config, args.verbose)
 
     return run_once(args.config, args.dry_run, args.verbose, args.stack)
 

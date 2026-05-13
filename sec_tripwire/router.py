@@ -19,14 +19,26 @@ from sec_tripwire.models import Incident, Severity
 log = logging.getLogger(__name__)
 
 
+_SEVERITY_RANK = {Severity.P0: 0, Severity.P1: 1, Severity.P2: 2, Severity.DROP: 3}
+
+
 def dispatch(incident: Incident, config: Config, was_created: bool) -> None:
     """Dispatch an alert for this incident. Idempotent — won't re-alert
     within the cooldown window."""
 
     if incident.final_severity == Severity.DROP:
         return
-    if incident.final_severity == Severity.P2:
-        # P2 is for the weekly digest only — don't fire anything.
+
+    try:
+        min_sev = Severity(config.settings.alert_minimum_severity)
+    except ValueError:
+        log.warning("Invalid alert_minimum_severity '%s', defaulting to P1",
+                    config.settings.alert_minimum_severity)
+        min_sev = Severity.P1
+
+    if _SEVERITY_RANK[incident.final_severity] > _SEVERITY_RANK[min_sev]:
+        log.debug("Incident %s severity %s below threshold %s — not alerting",
+                  incident.incident_id, incident.final_severity.value, min_sev.value)
         return
 
     if incident.alerted and not _should_realert(incident, config):
@@ -37,6 +49,8 @@ def dispatch(incident: Incident, config: Config, was_created: bool) -> None:
         _page_pagerduty(incident, config)
         _post_slack(incident, config, page=True)
     elif incident.final_severity == Severity.P1:
+        _post_slack(incident, config, page=False)
+    elif incident.final_severity == Severity.P2:
         _post_slack(incident, config, page=False)
 
 

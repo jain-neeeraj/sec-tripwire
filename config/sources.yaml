@@ -168,3 +168,9 @@ settings:
 
   # Don't re-alert on the same incident more than once in this window.
   realert_cooldown_hours: 12
+
+  # Minimum severity that triggers a Slack/PagerDuty alert.
+  # P0 = only critical incidents
+  # P1 = critical + high (default)
+  # P2 = everything including informational (useful for testing)
+  alert_minimum_severity: P1
